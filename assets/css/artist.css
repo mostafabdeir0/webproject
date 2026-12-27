@@ -1,0 +1,42 @@
+/* SINE Artist Studio — scoped to artist pages */
+body.sine-artist-studio { margin:0; min-height:100vh; display:flex; flex-direction:column; background:#07090D; color:#F2F5F9; font-family:Arial,sans-serif; }
+.sine-artist-studio * { box-sizing:border-box; }
+.sine-artist-studio a { text-decoration:none; color:inherit; }
+.studio-header { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:24px 5%; border-bottom:1px solid #263A55; background:#0C182D; }
+.studio-brand { font-size:30px; font-weight:800; letter-spacing:3px; color:#9BC2DD !important; }
+.studio-top-nav { display:flex; flex-wrap:wrap; gap:22px; font-size:14px; color:#9BC2DD; }
+.studio-layout { display:grid; grid-template-columns:230px minmax(0,1fr); flex:1; width:100%; }
+.studio-sidebar { background:#0C182D; padding:32px 20px; border-right:1px solid #263A55; }
+.studio-sidebar nav { display:grid; gap:8px; margin-top:20px; }
+.studio-sidebar nav a { padding:13px 14px; border-radius:8px; color:#A8B6C8; font-size:14px; }
+.studio-sidebar nav a:hover,.studio-sidebar nav .studio-active { background:#17325C; color:#F2F5F9; }
+.studio-main { padding:44px 5%; min-width:0; background:radial-gradient(ellipse at top right,#17325C55,transparent 55%); }
+.studio-eyebrow { color:#9BC2DD; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; margin:0 0 12px; }
+.studio-main h1 { font-size:clamp(28px,4vw,46px); margin:0 0 12px; line-height:1.15; }
+.studio-muted,.studio-empty { color:#A8B6C8; line-height:1.6; }
+.studio-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:32px 0; }
+.studio-stat,.studio-panel { background:#101E34; border:1px solid #263A55; border-radius:14px; padding:22px; }
+.studio-stat span { display:block; color:#A8B6C8; font-size:13px; margin-bottom:12px; }
+.studio-stat strong { font-size:32px; color:#9BC2DD; }
+.studio-approved { color:#8BCBA8 !important; }.studio-pending { color:#E6C079 !important; }.studio-rejected { color:#E79B9B !important; }
+.studio-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.studio-panel-heading h2 { margin:0; font-size:24px; }
+.studio-button { display:inline-block; background:#17325C; border:1px solid #25528F; padding:12px 18px; border-radius:8px; font-size:14px; }
+.studio-button:hover { background:#25528F; }
+.studio-table-wrap { overflow-x:auto; }
+.studio-table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; }
+.studio-table th,.studio-table td { padding:16px 12px; border-bottom:1px solid #263A55; }
+.studio-table th { color:#A8B6C8; font-size:12px; }
+.studio-status { text-transform:capitalize; }
+@media(max-width:1000px){.studio-stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.studio-layout{grid-template-columns:1fr;}.studio-sidebar{border-right:0;border-bottom:1px solid #263A55;padding:18px;}.studio-sidebar nav{display:flex;flex-wrap:wrap;margin-top:8px;}.studio-header{align-items:flex-start;flex-direction:column;}.studio-top-nav{gap:14px;}.studio-main{padding:28px 16px;}.studio-stat,.studio-panel{padding:16px;}.studio-panel-heading{flex-wrap:wrap;}}
+
+/* Album management */
+.studio-album-form {display:grid;gap:16px;max-width:760px;}
+.studio-album-form label {display:grid;gap:8px;color:#9BC2DD;font-size:14px;}
+.studio-album-form input,.studio-album-form select {width:100%;padding:12px;background:#0C182D;color:#F2F5F9;border:1px solid #263A55;border-radius:8px;font:inherit;}
+.studio-album-form button,.studio-table button {color:#F2F5F9;cursor:pointer;}
+.studio-main .studio-panel + .studio-panel {margin-top:24px;}
+.studio-cover {width:56px;height:56px;object-fit:cover;border-radius:6px;}
+.studio-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.studio-message {padding:12px 0;}

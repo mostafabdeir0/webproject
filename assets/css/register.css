@@ -1,0 +1,230 @@
+
+/* =====================================
+   SINE REGISTRATION PAGE
+===================================== */
+
+/* Registration uses the same base design as login */
+
+.auth-page {
+    min-height: 100vh;
+    margin: 0;
+    padding: 30px 15px;
+    box-sizing: border-box;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background:
+        radial-gradient(
+            circle at 50% 35%,
+            rgba(23, 50, 92, 0.28),
+            transparent 55%
+        ),
+        #07090D;
+
+    color: #F2F5F9;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 430px;
+    box-sizing: border-box;
+    padding: 38px;
+
+    background: #0C111B;
+    border: 1px solid rgba(92, 135, 178, 0.22);
+    border-radius: 14px;
+
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+}
+
+.auth-brand {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 28px;
+}
+
+.auth-logo {
+    font-size: 45px;
+    font-weight: 800;
+    letter-spacing: 9px;
+    color: #F2F5F9;
+    line-height: 1.15;
+}
+
+.auth-logo span {
+    color: #4388D5;
+}
+
+.auth-neon {
+    position: absolute;
+    width: 210px;
+    height: 7px;
+    left: 50%;
+    bottom: 13px;
+    transform: translateX(-50%);
+
+    background: #4388D5;
+    border-radius: 50%;
+
+    box-shadow:
+        0 0 8px #4388D5,
+        0 0 18px #25528F,
+        0 0 35px #17325C,
+        0 0 55px rgba(37, 82, 143, 0.8);
+
+    filter: blur(3px);
+    animation: sineNeon 2.8s ease-in-out infinite;
+}
+
+@keyframes sineNeon {
+    0%, 100% {
+        width: 175px;
+        opacity: 0.65;
+    }
+
+    50% {
+        width: 245px;
+        opacity: 1;
+    }
+}
+
+.auth-tagline {
+    text-align: center;
+    color: #7894B5;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin: 8px 0 28px;
+}
+
+.auth-heading {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.auth-heading h1 {
+    font-size: 24px;
+    margin: 0 0 9px;
+}
+
+.auth-heading p {
+    color: #91A1B5;
+    font-size: 13px;
+    margin: 0;
+}
+
+.form-group {
+    margin-bottom: 17px;
+}
+
+.form-group label {
+    display: block;
+    color: #DCE5EF;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.form-group input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+
+    background: #080E17;
+    border: 1px solid #293D55;
+    border-radius: 7px;
+
+    color: #F2F5F9;
+    font-size: 13px;
+    outline: none;
+    transition: 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #4388D5;
+    box-shadow: 0 0 0 3px rgba(67, 136, 213, 0.12);
+}
+
+.form-group input::placeholder {
+    color: #61758D;
+}
+
+.auth-button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 8px;
+
+    background: #25528F;
+    border: none;
+    border-radius: 7px;
+
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.auth-button:hover {
+    background: #326DB3;
+    box-shadow: 0 5px 20px rgba(37, 82, 143, 0.3);
+}
+
+.auth-error {
+    background: rgba(150, 45, 55, 0.15);
+    border: 1px solid rgba(190, 75, 85, 0.3);
+    color: #F0A1A8;
+    padding: 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.auth-success {
+    background: rgba(35, 120, 75, 0.15);
+    border: 1px solid rgba(70, 180, 120, 0.4);
+    color: #9BE0B8;
+    padding: 14px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    text-align: center;
+    font-size: 13px;
+}
+
+.auth-success a {
+    color: #9BC2DD;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.auth-footer {
+    text-align: center;
+    margin-top: 25px;
+    font-size: 12px;
+    color: #91A1B5;
+}
+
+.auth-footer a {
+    color: #9BC2DD;
+    text-decoration: none;
+}
+
+.auth-footer a:hover {
+    color: #FFFFFF;
+}
+
+.auth-footer .home-link {
+    display: inline-block;
+    margin-top: 14px;
+    color: #71849C;
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 30px 22px;
+    }
+}
