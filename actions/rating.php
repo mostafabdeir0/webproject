@@ -1,9 +1,77 @@
 <?php
 require_once "../includes/db.php";
 require_once "../includes/auth.php";
-require_once "../includes/activity.php";
 
+// Only listeners and approved artists can save activity.
 requireListenerFeatures();
+
+// Read a valid positive database ID.
+function activityPositiveInteger($value) {
+    if (gettype($value) !== "string") {
+        return false;
+    }
+    $value = trim($value);
+    $number = (int) $value;
+    if ($number > 0 && $number <= 2147483647 && (string) $number === $value) {
+        return $number;
+    }
+    return false;
+}
+
+// Find an album that is visible in Explore. Returns false when unavailable.
+function activityFindAlbum($pdo, $albumId) {
+    $stmt = $pdo->prepare(
+        "SELECT a.album_id, ar.user_id AS artist_user_id
+         FROM albums a
+         JOIN artists ar ON a.artist_id = ar.artist_id
+         LEFT JOIN users u ON ar.user_id = u.user_id
+         WHERE a.album_id = :album_id
+         AND a.approval_status = 'approved'
+         AND (ar.user_id IS NULL OR (u.role = 'artist' AND u.approval_status = 'approved'))"
+    );
+    $stmt->execute([":album_id" => $albumId]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Keep a message in the session so the next page can show it.
+function activitySetMessage($message, $type) {
+    $_SESSION["activity_message"] = $message;
+    $_SESSION["activity_message_type"] = $type;
+}
+
+// Get the current user's activity on one album. Returns false when there is none.
+function activityFind($pdo, $albumId) {
+    $stmt = $pdo->prepare(
+        "SELECT album_id
+         FROM user_album_activity
+         WHERE user_id = :user_id AND album_id = :album_id"
+    );
+    $stmt->execute([
+        ":user_id" => $_SESSION["user_id"],
+        ":album_id" => $albumId
+    ]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+// Each user has one row per album, so create it before the first update.
+function activityCreateRow($pdo, $albumId) {
+    if (!activityFind($pdo, $albumId)) {
+        $stmt = $pdo->prepare(
+            "INSERT INTO user_album_activity (user_id, album_id)
+             VALUES (:user_id, :album_id)"
+        );
+        $stmt->execute([
+            ":user_id" => $_SESSION["user_id"],
+            ":album_id" => $albumId
+        ]);
+    }
+}
+
+// Artists cannot rate or review their own albums.
+function activityIsOwnAlbum($album) {
+    return $album["artist_user_id"] !== null &&
+           (int) $album["artist_user_id"] === (int) $_SESSION["user_id"];
+}
 
 $album_id = activityPositiveInteger($_POST["album_id"] ?? "");
 $action = $_POST["action"] ?? "";

@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/auth.php';
-require_once __DIR__ . '/includes/activity.php';
 
 requireLogin();
 
@@ -30,19 +29,56 @@ $memberDate = !empty($profile['created_at'])
     ? date('F j, Y', strtotime($profile['created_at']))
     : 'Unknown';
 
+// Show a rating as five stars, for example 3 becomes ★★★☆☆.
+function activityStars($rating) {
+    $stars = "";
+    for ($i = 1; $i <= 5; $i++) {
+        if ($i <= $rating) {
+            $stars .= "★";
+        } else {
+            $stars .= "☆";
+        }
+    }
+    return $stars;
+}
+
+// Get the current user's albums for one preview.
+// $condition is always written in this file, never taken from the user.
+function previewAlbums($pdo, $condition) {
+    $stmt = $pdo->prepare(
+        "SELECT a.album_id, a.title, a.release_date, a.cover_path,
+                ar.artist_id, ar.artist_name, g.genre_name,
+                activity.rating, activity.review_text
+         FROM user_album_activity activity
+         JOIN albums a ON activity.album_id = a.album_id
+         JOIN artists ar ON a.artist_id = ar.artist_id
+         JOIN genres g ON a.genre_id = g.genre_id
+         LEFT JOIN users u ON ar.user_id = u.user_id
+         WHERE activity.user_id = :user_id
+         AND a.approval_status = 'approved'
+         AND (ar.user_id IS NULL OR (u.role = 'artist' AND u.approval_status = 'approved'))
+         AND " . $condition . "
+         ORDER BY activity.updated_at DESC, a.title"
+    );
+    $stmt->execute([":user_id" => $_SESSION["user_id"]]);
+
+    $albums = [];
+    while ($album = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $albums[] = $album;
+    }
+    return $albums;
+}
+
 // Previews are for listeners and approved artists only.
 $previews = [];
 if (canUseListenerFeatures()) {
     $previews = [
-        ["title" => "Favorite Albums", "list" => "favorites", "page" => "favoritealbums.php", "empty" => "No favorite albums yet."],
-        ["title" => "TBL (To Be Listened)", "list" => "tbl", "page" => "tbl.php", "empty" => "Your TBL is empty."],
-        ["title" => "My Ratings", "list" => "ratings", "page" => "myratings.php", "empty" => "No ratings yet."],
-        ["title" => "My Reviews", "list" => "reviews", "page" => "myreviews.php", "empty" => "No reviews yet."]
+        ["title" => "Favorite Albums", "list" => "favorites", "condition" => "activity.is_favorite = 1", "page" => "favoritealbums.php", "empty" => "No favorite albums yet."],
+        ["title" => "TBL (To Be Listened)", "list" => "tbl", "condition" => "activity.is_tbl = 1", "page" => "tbl.php", "empty" => "Your TBL is empty."],
+        ["title" => "My Ratings", "list" => "ratings", "condition" => "activity.rating IS NOT NULL", "page" => "myratings.php", "empty" => "No ratings yet."],
+        ["title" => "My Reviews", "list" => "reviews", "condition" => "activity.review_text IS NOT NULL AND TRIM(activity.review_text) <> ''", "page" => "myreviews.php", "empty" => "No reviews yet."]
     ];
 }
-
-$profileBase = "";
-$profilePage = "profile";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -51,7 +87,6 @@ $profilePage = "profile";
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile | SINE</title>
     <link rel="stylesheet" href="assets/css/admin.css">
-    <link rel="stylesheet" href="assets/css/activity.css">
 
     <style>
         /* Profile-specific styling, following the SINE admin dashboard palette. */
@@ -234,6 +269,79 @@ $profilePage = "profile";
                 font-size: 24px;
             }
         }
+
+        /* PREVIEWS OF FAVORITES, TBL, RATINGS AND REVIEWS */
+        img.admin-avatar { object-fit: cover; }
+
+        /* BUTTONS */
+        .activity-button {
+            display: inline-block;
+            padding: 11px 19px;
+            background: #17325C;
+            border: 1px solid #35669E;
+            border-radius: 7px;
+            color: #F2F5F9;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .activity-button:hover { background: #25528F; }
+
+        /* ALBUM COVER AND DETAILS */
+        .activity-cover {
+            flex: 0 0 96px;
+            width: 96px;
+            height: 96px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #17325C;
+            border-radius: 8px;
+            color: #9BC2DD;
+            font-size: 13px;
+            letter-spacing: 3px;
+            text-decoration: none;
+        }
+        .activity-cover img { width: 100%; height: 100%; object-fit: cover; }
+        .activity-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .activity-details h3 { margin: 0 0 7px; font-size: 17px; }
+        .activity-details h3 a { color: #F2F5F9; text-decoration: none; }
+        .activity-details h3 a:hover { color: #9BC2DD; }
+        .activity-details p { margin: 0; color: #91A1B5; font-size: 13px; }
+        .activity-details .activity-stars { margin-top: 9px; color: #9BC2DD; font-size: 18px; }
+
+        /* PROFILE PREVIEWS */
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-top: 22px;
+        }
+        .preview-grid .panel-heading h3 { margin: 0; }
+        .preview-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 0;
+            border-top: 1px solid rgba(92, 135, 178, 0.16);
+        }
+        .preview-item .activity-cover { flex-basis: 58px; width: 58px; height: 58px; font-size: 10px; letter-spacing: 1px; }
+        .preview-item .activity-details h3 { font-size: 14px; margin-bottom: 4px; }
+        .preview-item .activity-stars { margin-top: 4px; font-size: 14px; }
+        .preview-item .preview-review {
+            margin-top: 5px;
+            color: #DCE5EF;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .preview-empty { color: #8195AD; font-size: 13px; margin: 0; }
+        .preview-grid .activity-button { margin-top: 18px; }
+
+        @media (max-width: 950px) {
+            .preview-grid { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 </head>
 
@@ -242,7 +350,79 @@ $profilePage = "profile";
 <div class="admin-layout">
 
     <!-- PROFILE SIDEBAR -->
-    <?php require_once "includes/profile_sidebar.php"; ?>
+    <aside class="admin-sidebar profile-sidebar">
+
+        <a href="index.php" class="admin-brand">
+            SINE<span>.</span>
+        </a>
+
+        <p class="sidebar-label">MY SPACE</p>
+
+        <nav class="admin-nav profile-nav" aria-label="Profile navigation">
+
+            <a href="profile.php" class="active" aria-current="page">
+                <span class="nav-icon">♙</span>
+                Profile
+            </a>
+
+            <a href="profile/favoritealbums.php">
+                <span class="nav-icon">♡</span>
+                Favorite Albums
+            </a>
+
+            <a href="profile/tbl.php">
+                <span class="nav-icon">◷</span>
+                TBL
+            </a>
+
+            <a href="profile/myratings.php">
+                <span class="nav-icon">★</span>
+                My Ratings
+            </a>
+
+            <a href="profile/myreviews.php">
+                <span class="nav-icon">▤</span>
+                My Reviews
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="admin-user">
+
+                <?php if (!empty($profile['profile_picture'])): ?>
+                    <img
+                        class="admin-avatar"
+                        src="<?= $escapeHtml($profile['profile_picture']) ?>"
+                        alt=""
+                    >
+                <?php else: ?>
+                    <div class="admin-avatar">
+                        <?= $escapeHtml($initial) ?>
+                    </div>
+                <?php endif; ?>
+
+                <div>
+                    <strong><?= $escapeHtml($profile['username']) ?></strong>
+                    <small>Member</small>
+                </div>
+
+            </div>
+
+            <a href="index.php" class="logout-link">
+                Back to Website
+            </a>
+
+            <br><br>
+
+            <a href="logout.php" class="logout-link">
+                Sign Out
+            </a>
+
+        </div>
+
+    </aside>
 
 
     <!-- MAIN PROFILE CONTENT -->
@@ -343,7 +523,7 @@ $profilePage = "profile";
             <?php if ($previews) { ?>
             <div class="preview-grid">
                 <?php foreach ($previews as $preview) { ?>
-                    <?php $albums = activityList($pdo, $preview["list"]); ?>
+                    <?php $albums = previewAlbums($pdo, $preview["condition"]); ?>
                     <section class="admin-panel">
                         <div class="panel-heading">
                             <h3><?php echo $preview["title"]; ?></h3>
@@ -359,18 +539,18 @@ $profilePage = "profile";
                             <div class="preview-item">
                                 <a class="activity-cover" href="album.php?id=<?php echo (int) $album["album_id"]; ?>">
                                     <?php if ($album["cover_path"]) { ?>
-                                        <img src="<?php echo activityEscape($album["cover_path"]); ?>" alt="<?php echo activityEscape($album["title"]); ?> cover">
+                                        <img src="<?php echo $escapeHtml($album["cover_path"]); ?>" alt="<?php echo $escapeHtml($album["title"]); ?> cover">
                                     <?php } else { ?>
                                         <span>SINE</span>
                                     <?php } ?>
                                 </a>
                                 <div class="activity-details">
-                                    <h3><a href="album.php?id=<?php echo (int) $album["album_id"]; ?>"><?php echo activityEscape($album["title"]); ?></a></h3>
-                                    <p><?php echo activityEscape($album["artist_name"]); ?></p>
+                                    <h3><a href="album.php?id=<?php echo (int) $album["album_id"]; ?>"><?php echo $escapeHtml($album["title"]); ?></a></h3>
+                                    <p><?php echo $escapeHtml($album["artist_name"]); ?></p>
                                     <?php if ($preview["list"] === "ratings") { ?>
                                         <p class="activity-stars"><?php echo activityStars($album["rating"]); ?></p>
                                     <?php } elseif ($preview["list"] === "reviews") { ?>
-                                        <p class="preview-review"><?php echo activityEscape($album["review_text"]); ?></p>
+                                        <p class="preview-review"><?php echo $escapeHtml($album["review_text"]); ?></p>
                                     <?php } ?>
                                 </div>
                             </div>

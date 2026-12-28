@@ -1,7 +1,6 @@
 <?php
 require_once "includes/db.php";
 require_once "includes/auth.php";
-require_once "includes/activity.php";
 
 requireLogin();
 
@@ -85,6 +84,19 @@ function albumDuration($duration) {
     return $minutes . ":" . $seconds;
 }
 
+// Show a rating as five stars, for example 3 becomes ★★★☆☆.
+function albumStars($rating) {
+    $stars = "";
+    for ($i = 1; $i <= 5; $i++) {
+        if ($i <= $rating) {
+            $stars .= "★";
+        } else {
+            $stars .= "☆";
+        }
+    }
+    return $stars;
+}
+
 $id = albumPositiveInteger($_GET["id"] ?? "");
 $album = false;
 $tracks = [];
@@ -108,13 +120,19 @@ if (!$album) {
 $canUseAlbumActivity = $album && canUseListenerFeatures();
 $canRateOrReview = $canUseAlbumActivity && ($album["artist_user_id"] === null || (int) $album["artist_user_id"] !== (int) $_SESSION["user_id"]);
 
+// Read the message left by the action file once, then clear it.
+$message = $_SESSION["activity_message"] ?? "";
+$message_type = $_SESSION["activity_message_type"] ?? "success";
+$_SESSION["activity_message"] = "";
+
 // Load this user's activity and all written reviews of the album.
 $activity = false;
 $reviews = [];
-$message = activityGetMessage();
 if ($album) {
     if ($canUseAlbumActivity) {
-        $activity = activityFind($pdo, $id);
+        $stmt = $pdo->prepare("SELECT rating, review_text, is_favorite, is_tbl FROM user_album_activity WHERE user_id = :user_id AND album_id = :album_id");
+        $stmt->execute(["user_id" => $_SESSION["user_id"], "album_id" => $id]);
+        $activity = $stmt->fetch(PDO::FETCH_ASSOC);
     }
     $stmt = $pdo->prepare("SELECT users.username, user_album_activity.rating, user_album_activity.review_text FROM user_album_activity JOIN users ON user_album_activity.user_id = users.user_id WHERE user_album_activity.album_id = :id AND user_album_activity.review_text IS NOT NULL AND TRIM(user_album_activity.review_text) <> '' ORDER BY user_album_activity.updated_at DESC");
     $stmt->execute(["id" => $id]);
@@ -134,7 +152,30 @@ $myReview = $activity["review_text"] ?? "";
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php if ($album) { echo albumEscape($album['title']); } else { echo 'Album not found'; } ?> | SINE</title>
 <link rel="stylesheet" href="assets/css/style.css?v=4">
-<link rel="stylesheet" href="assets/css/discovery.css?v=4">
+<link rel="stylesheet" href="assets/css/discovery.css?v=3">
+<style>
+/* SINE - album favorites, TBL, rating and reviews */
+.sine-discovery .album-activity { padding:22px; border:1px solid #263A55; border-radius:10px; background:rgba(12,24,45,.92); }
+.sine-discovery .album-list-buttons { display:flex; flex-wrap:wrap; gap:12px; }
+.sine-discovery .album-list-buttons form { margin:0; }
+.sine-discovery .album-toggle { min-height:44px; padding:10px 18px; border:1px solid #25528F; border-radius:6px; background:#0C182D; color:#9BC2DD; font:inherit; cursor:pointer; }
+.sine-discovery .album-toggle:hover, .sine-discovery .album-toggle-on { background:#17325C; color:#F2F5F9; }
+.sine-discovery .album-hint { margin:12px 0 0; color:#A8B6C8; font-size:13px; }
+.sine-discovery .album-forms { display:flex; flex-wrap:wrap; gap:26px; margin-top:22px; padding-top:22px; border-top:1px solid #263A55; }
+.sine-discovery .album-forms form { margin:0; }
+.sine-discovery .album-forms .album-review-field { flex:3 1 320px; }
+.sine-discovery .album-forms textarea { display:block; width:100%; padding:12px; border:1px solid #263A55; border-radius:6px; background:#0C182D; color:#F2F5F9; font:inherit; font-size:14px; resize:vertical; }
+.sine-discovery .album-forms .discovery-submit { margin-top:12px; }
+.sine-discovery .album-remove { margin-top:10px; padding:8px 0; border:0; background:none; color:#E58C95; font:inherit; font-size:13px; cursor:pointer; }
+.sine-discovery .album-remove:hover { text-decoration:underline; }
+.sine-discovery .album-message { margin:0 0 14px; padding:13px 16px; border-radius:7px; font-size:14px; }
+.sine-discovery .album-message-success { color:#9BE0B8; background:rgba(35,120,75,.15); border:1px solid rgba(70,180,120,.3); }
+.sine-discovery .album-message-error { color:#F0A1A8; background:rgba(150,45,55,.15); border:1px solid rgba(190,75,85,.3); }
+.sine-discovery .album-review { margin-bottom:12px; padding:18px; border:1px solid #263A55; border-radius:9px; background:rgba(12,24,45,.94); overflow-wrap:anywhere; }
+.sine-discovery .album-review-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+.sine-discovery .album-review-heading span { color:#9BC2DD; font-size:14px; }
+.sine-discovery .album-review p { margin:10px 0 0; color:#A8B6C8; line-height:1.7; white-space:pre-wrap; }
+</style>
 </head>
 <body class="sine-discovery">
 <?php require_once 'includes/header.php'; ?>
@@ -168,7 +209,7 @@ $youtube = albumExternalUrl($album['youtube_url'], ['youtube.com','www.youtube.c
 <?php if ($canUseAlbumActivity) { ?>
 <section class="discovery-results" id="my-activity" aria-labelledby="activity-title">
 <div class="discovery-results-heading"><h2 id="activity-title">Your activity</h2></div>
-<?php if ($message["text"] !== "") { ?><p class="album-message album-message-<?php echo $message["type"]; ?>"><?php echo albumEscape($message["text"]); ?></p><?php } ?>
+<?php if ($message !== "") { ?><p class="album-message album-message-<?php echo $message_type; ?>"><?php echo albumEscape($message); ?></p><?php } ?>
 <div class="album-activity">
 <div class="album-list-buttons">
 <form method="post" action="actions/favorite.php">
@@ -193,7 +234,7 @@ $youtube = albumExternalUrl($album['youtube_url'], ['youtube.com','www.youtube.c
 <select id="rating" name="rating" required>
 <option value="">Choose a rating</option>
 <?php for ($i = 5; $i >= 1; $i--) { ?>
-<option value="<?php echo $i; ?>" <?php if ($myRating === $i) { echo 'selected'; } ?>><?php echo activityStars($i) . ' ' . $i . ' / 5'; ?></option>
+<option value="<?php echo $i; ?>" <?php if ($myRating === $i) { echo 'selected'; } ?>><?php echo albumStars($i) . ' ' . $i . ' / 5'; ?></option>
 <?php } ?>
 </select>
 <button class="discovery-submit" type="submit">Save rating</button>
@@ -244,7 +285,7 @@ $youtube = albumExternalUrl($album['youtube_url'], ['youtube.com','www.youtube.c
 <?php if (!$reviews) { ?><div class="discovery-empty"><p>No reviews yet.</p></div><?php } else { ?>
 <?php foreach ($reviews as $review) { ?>
 <article class="album-review">
-<div class="album-review-heading"><strong><?php echo albumEscape($review['username']); ?></strong><?php if ($review['rating'] !== null) { ?><span><?php echo activityStars($review['rating']) . ' ' . (int) $review['rating'] . ' / 5'; ?></span><?php } ?></div>
+<div class="album-review-heading"><strong><?php echo albumEscape($review['username']); ?></strong><?php if ($review['rating'] !== null) { ?><span><?php echo albumStars($review['rating']) . ' ' . (int) $review['rating'] . ' / 5'; ?></span><?php } ?></div>
 <p><?php echo albumEscape($review['review_text']); ?></p>
 </article>
 <?php } ?>

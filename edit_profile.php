@@ -85,9 +85,6 @@ $stmt = $pdo->prepare("SELECT username, profile_picture, bio FROM users WHERE us
 $stmt->execute([":user_id" => $userId]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 $bio = $user["bio"] ?? "";
-
-$profileBase = "";
-$profilePage = "profile";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -96,14 +93,126 @@ $profilePage = "profile";
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Profile | SINE</title>
     <link rel="stylesheet" href="assets/css/admin.css">
-    <link rel="stylesheet" href="assets/css/activity.css">
+    <style>
+        .profile-sidebar { border-right: 1px solid rgba(92, 135, 178, 0.28); }
+        img.admin-avatar { object-fit: cover; }
+        .profile-nav a.active { border-left: 3px solid #5C87B2; }
+
+        /* BUTTONS */
+        .activity-button {
+            display: inline-block;
+            padding: 11px 19px;
+            background: #17325C;
+            border: 1px solid #35669E;
+            border-radius: 7px;
+            color: #F2F5F9;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .activity-button:hover { background: #25528F; }
+
+        .edit-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .edit-grid .panel-heading h3 { margin: 0; }
+
+        /* EDIT PROFILE */
+        .edit-picture {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 130px;
+            height: 130px;
+            margin-bottom: 24px;
+            object-fit: cover;
+            background: #101C2B;
+            border: 2px solid #5C87B2;
+            border-radius: 50%;
+            font-size: 44px;
+            font-weight: 700;
+        }
+        .admin-form-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px 14px;
+            background: #080E17;
+            border: 1px solid #293D55;
+            border-radius: 7px;
+            color: #F2F5F9;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+        .admin-form-group textarea:focus { border-color: #4388D5; outline: none; }
+        .edit-delete { margin: 16px 0 0; }
+        .edit-delete .delete-button { padding: 10px 14px; font-size: 12px; }
+
+        @media (max-width: 950px) {
+            .edit-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+    </style>
 </head>
 
 <body class="admin-page">
 
 <div class="admin-layout">
 
-    <?php require_once "includes/profile_sidebar.php"; ?>
+    <aside class="admin-sidebar profile-sidebar">
+
+        <a href="index.php" class="admin-brand">
+            SINE<span>.</span>
+        </a>
+
+        <p class="sidebar-label">MY SPACE</p>
+
+        <nav class="admin-nav profile-nav" aria-label="Profile navigation">
+            <a href="profile.php" class="active" aria-current="page">
+                <span class="nav-icon">♙</span>
+                Profile
+            </a>
+            <a href="profile/favoritealbums.php">
+                <span class="nav-icon">♡</span>
+                Favorite Albums
+            </a>
+            <a href="profile/tbl.php">
+                <span class="nav-icon">◷</span>
+                TBL
+            </a>
+            <a href="profile/myratings.php">
+                <span class="nav-icon">★</span>
+                My Ratings
+            </a>
+            <a href="profile/myreviews.php">
+                <span class="nav-icon">▤</span>
+                My Reviews
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="admin-user">
+                <?php if ($user["profile_picture"]) { ?>
+                    <img class="admin-avatar" src="<?php echo htmlspecialchars($user["profile_picture"]); ?>" alt="">
+                <?php } else { ?>
+                    <div class="admin-avatar"><?php echo htmlspecialchars(strtoupper(substr($user["username"], 0, 1))); ?></div>
+                <?php } ?>
+                <div>
+                    <strong><?php echo htmlspecialchars($user["username"]); ?></strong>
+                    <small>Member</small>
+                </div>
+            </div>
+
+            <a href="index.php" class="logout-link">Back to Website</a>
+            <br><br>
+            <a href="logout.php" class="logout-link">Sign Out</a>
+
+        </div>
+
+    </aside>
 
     <main class="admin-main">
 
@@ -131,7 +240,7 @@ $profilePage = "profile";
                 <div class="admin-alert success"><?php echo htmlspecialchars($success); ?></div>
             <?php } ?>
 
-            <div class="preview-grid">
+            <div class="edit-grid">
 
                 <section class="admin-panel">
                     <div class="panel-heading"><h3>Profile Picture</h3></div>

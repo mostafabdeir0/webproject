@@ -60,25 +60,3 @@
 .sine-discovery .album-tracklist td:first-child, .sine-discovery .album-tracklist td:last-child { color:#A8B6C8; width:1%; white-space:nowrap; }
 .sine-discovery .album-tracklist th:last-child, .sine-discovery .album-tracklist td:last-child { text-align:right; }
 @media(max-width:650px) { .sine-discovery .discovery-album-hero { grid-template-columns:1fr; padding:18px; gap:20px; } .sine-discovery .discovery-album-hero .discovery-artwork { width:100%; max-width:280px; } .sine-discovery .album-tracklist th,.sine-discovery .album-tracklist td { padding:10px; } }
-
-/* SINE - album favorites, TBL, rating and reviews */
-.sine-discovery .album-activity { padding:22px; border:1px solid #263A55; border-radius:10px; background:rgba(12,24,45,.92); }
-.sine-discovery .album-list-buttons { display:flex; flex-wrap:wrap; gap:12px; }
-.sine-discovery .album-list-buttons form { margin:0; }
-.sine-discovery .album-toggle { min-height:44px; padding:10px 18px; border:1px solid #25528F; border-radius:6px; background:#0C182D; color:#9BC2DD; font:inherit; cursor:pointer; }
-.sine-discovery .album-toggle:hover, .sine-discovery .album-toggle-on { background:#17325C; color:#F2F5F9; }
-.sine-discovery .album-hint { margin:12px 0 0; color:#A8B6C8; font-size:13px; }
-.sine-discovery .album-forms { display:flex; flex-wrap:wrap; gap:26px; margin-top:22px; padding-top:22px; border-top:1px solid #263A55; }
-.sine-discovery .album-forms form { margin:0; }
-.sine-discovery .album-forms .album-review-field { flex:3 1 320px; }
-.sine-discovery .album-forms textarea { display:block; width:100%; padding:12px; border:1px solid #263A55; border-radius:6px; background:#0C182D; color:#F2F5F9; font:inherit; font-size:14px; resize:vertical; }
-.sine-discovery .album-forms .discovery-submit { margin-top:12px; }
-.sine-discovery .album-remove { margin-top:10px; padding:8px 0; border:0; background:none; color:#E58C95; font:inherit; font-size:13px; cursor:pointer; }
-.sine-discovery .album-remove:hover { text-decoration:underline; }
-.sine-discovery .album-message { margin:0 0 14px; padding:13px 16px; border-radius:7px; font-size:14px; }
-.sine-discovery .album-message-success { color:#9BE0B8; background:rgba(35,120,75,.15); border:1px solid rgba(70,180,120,.3); }
-.sine-discovery .album-message-error { color:#F0A1A8; background:rgba(150,45,55,.15); border:1px solid rgba(190,75,85,.3); }
-.sine-discovery .album-review { margin-bottom:12px; padding:18px; border:1px solid #263A55; border-radius:9px; background:rgba(12,24,45,.94); overflow-wrap:anywhere; }
-.sine-discovery .album-review-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
-.sine-discovery .album-review-heading span { color:#9BC2DD; font-size:14px; }
-.sine-discovery .album-review p { margin:10px 0 0; color:#A8B6C8; line-height:1.7; white-space:pre-wrap; }
