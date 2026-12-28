@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/activity.php';
 
 requireLogin();
 
@@ -20,7 +21,7 @@ $profile = $userStmt->fetch(PDO::FETCH_ASSOC);
 if (!$profile) {
     session_unset();
     session_destroy();
-    header('Location: ../login.php');
+    header('Location: login.php');
     exit;
 }
 
@@ -28,6 +29,20 @@ $initial = strtoupper(substr((string) $profile['username'], 0, 1));
 $memberDate = !empty($profile['created_at'])
     ? date('F j, Y', strtotime($profile['created_at']))
     : 'Unknown';
+
+// Previews are for listeners and approved artists only.
+$previews = [];
+if (canUseListenerFeatures()) {
+    $previews = [
+        ["title" => "Favorite Albums", "list" => "favorites", "page" => "favoritealbums.php", "empty" => "No favorite albums yet."],
+        ["title" => "TBL (To Be Listened)", "list" => "tbl", "page" => "tbl.php", "empty" => "Your TBL is empty."],
+        ["title" => "My Ratings", "list" => "ratings", "page" => "myratings.php", "empty" => "No ratings yet."],
+        ["title" => "My Reviews", "list" => "reviews", "page" => "myreviews.php", "empty" => "No reviews yet."]
+    ];
+}
+
+$profileBase = "";
+$profilePage = "profile";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,6 +51,7 @@ $memberDate = !empty($profile['created_at'])
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile | SINE</title>
     <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="stylesheet" href="assets/css/activity.css">
 
     <style>
         /* Profile-specific styling, following the SINE admin dashboard palette. */
@@ -226,79 +242,7 @@ $memberDate = !empty($profile['created_at'])
 <div class="admin-layout">
 
     <!-- PROFILE SIDEBAR -->
-    <aside class="admin-sidebar profile-sidebar">
-
-        <a href="index.php" class="admin-brand">
-            SINE<span>.</span>
-        </a>
-
-        <p class="sidebar-label">MY SPACE</p>
-
-        <nav class="admin-nav profile-nav" aria-label="Profile navigation">
-
-            <a href="profile.php" class="active" aria-current="page">
-                <span class="nav-icon">♙</span>
-                Profile
-            </a>
-
-            <a href="profile/favoritealbums.php">
-                <span class="nav-icon">♡</span>
-                Favorite Albums
-            </a>
-
-            <a href="profile/tbl.php">
-                <span class="nav-icon">◷</span>
-                TBL
-            </a>
-
-            <a href="profile/myratings.php">
-                <span class="nav-icon">★</span>
-                My Ratings
-            </a>
-
-            <a href="profile/myreviews.php">
-                <span class="nav-icon">▤</span>
-                My Reviews
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="admin-user">
-
-                <?php if (!empty($profile['profile_picture'])): ?>
-                    <img
-                        class="admin-avatar"
-                        src="<?= $escapeHtml($profile['profile_picture']) ?>"
-                        alt=""
-                    >
-                <?php else: ?>
-                    <div class="admin-avatar">
-                        <?= $escapeHtml($initial) ?>
-                    </div>
-                <?php endif; ?>
-
-                <div>
-                    <strong><?= $escapeHtml($profile['username']) ?></strong>
-                    <small>Member</small>
-                </div>
-
-            </div>
-
-            <a href="index.php" class="logout-link">
-                Back to Website
-            </a>
-
-            <br><br>
-
-            <a href="logout.php" class="logout-link">
-                Sign Out
-            </a>
-
-        </div>
-
-    </aside>
+    <?php require_once "includes/profile_sidebar.php"; ?>
 
 
     <!-- MAIN PROFILE CONTENT -->
@@ -361,13 +305,11 @@ $memberDate = !empty($profile['created_at'])
 
                         <h2><?= $escapeHtml($profile['username']) ?></h2>
 
-                        <p class="profile-bio">
-                            <?= $escapeHtml(
+                        <p class="profile-bio"><?= $escapeHtml(
                                 trim((string) ($profile['bio'] ?? '')) !== ''
                                     ? $profile['bio']
                                     : 'No bio added yet.'
-                            ) ?>
-                        </p>
+                            ) ?></p>
 
                         <div class="profile-member-date">
                             <span>Member since</span>
@@ -397,6 +339,48 @@ $memberDate = !empty($profile['created_at'])
                 </div>
 
             </section>
+
+            <?php if ($previews) { ?>
+            <div class="preview-grid">
+                <?php foreach ($previews as $preview) { ?>
+                    <?php $albums = activityList($pdo, $preview["list"]); ?>
+                    <section class="admin-panel">
+                        <div class="panel-heading">
+                            <h3><?php echo $preview["title"]; ?></h3>
+                            <span class="record-count"><?php echo count($albums); ?></span>
+                        </div>
+
+                        <?php if (count($albums) === 0) { ?>
+                            <p class="preview-empty"><?php echo $preview["empty"]; ?></p>
+                        <?php } ?>
+
+                        <?php for ($i = 0; $i < count($albums) && $i < 3; $i++) { ?>
+                            <?php $album = $albums[$i]; ?>
+                            <div class="preview-item">
+                                <a class="activity-cover" href="album.php?id=<?php echo (int) $album["album_id"]; ?>">
+                                    <?php if ($album["cover_path"]) { ?>
+                                        <img src="<?php echo activityEscape($album["cover_path"]); ?>" alt="<?php echo activityEscape($album["title"]); ?> cover">
+                                    <?php } else { ?>
+                                        <span>SINE</span>
+                                    <?php } ?>
+                                </a>
+                                <div class="activity-details">
+                                    <h3><a href="album.php?id=<?php echo (int) $album["album_id"]; ?>"><?php echo activityEscape($album["title"]); ?></a></h3>
+                                    <p><?php echo activityEscape($album["artist_name"]); ?></p>
+                                    <?php if ($preview["list"] === "ratings") { ?>
+                                        <p class="activity-stars"><?php echo activityStars($album["rating"]); ?></p>
+                                    <?php } elseif ($preview["list"] === "reviews") { ?>
+                                        <p class="preview-review"><?php echo activityEscape($album["review_text"]); ?></p>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                        <?php } ?>
+
+                        <a class="activity-button" href="profile/<?php echo $preview["page"]; ?>">View all</a>
+                    </section>
+                <?php } ?>
+            </div>
+            <?php } ?>
 
         </section>
 

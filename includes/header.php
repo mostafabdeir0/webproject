@@ -22,8 +22,8 @@ if ($sineLoggedIn) {
             <a class="home-button" href="<?php echo $sineBase; ?>register.php">Sign up</a>
         <?php } else { ?>
             <?php if (canUseListenerFeatures()) { ?>
-                <a href="<?php echo $sineBase; ?>favorites.php">Favorites</a>
-                <a href="<?php echo $sineBase; ?>tbl.php">TBL</a>
+                <a href="<?php echo $sineBase; ?>profile/favoritealbums.php">Favorites</a>
+                <a href="<?php echo $sineBase; ?>profile/tbl.php">TBL</a>
                 <a href="<?php echo $sineBase; ?>profile.php">Profile</a>
             <?php } ?>
             <?php if ($sineRole === 'artist') { ?>

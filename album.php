@@ -1,6 +1,7 @@
 <?php
 require_once "includes/db.php";
 require_once "includes/auth.php";
+require_once "includes/activity.php";
 
 requireLogin();
 
@@ -103,9 +104,28 @@ if (!$album) {
     header("HTTP/1.1 404 Not Found");
 }
 
-// Member 2 uses these same permission flags for album actions.
+// Permission flags for favorites/TBL and for ratings/reviews.
 $canUseAlbumActivity = $album && canUseListenerFeatures();
 $canRateOrReview = $canUseAlbumActivity && ($album["artist_user_id"] === null || (int) $album["artist_user_id"] !== (int) $_SESSION["user_id"]);
+
+// Load this user's activity and all written reviews of the album.
+$activity = false;
+$reviews = [];
+$message = activityGetMessage();
+if ($album) {
+    if ($canUseAlbumActivity) {
+        $activity = activityFind($pdo, $id);
+    }
+    $stmt = $pdo->prepare("SELECT users.username, user_album_activity.rating, user_album_activity.review_text FROM user_album_activity JOIN users ON user_album_activity.user_id = users.user_id WHERE user_album_activity.album_id = :id AND user_album_activity.review_text IS NOT NULL AND TRIM(user_album_activity.review_text) <> '' ORDER BY user_album_activity.updated_at DESC");
+    $stmt->execute(["id" => $id]);
+    while ($review = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $reviews[] = $review;
+    }
+}
+$isFavorite = $activity && (int) $activity["is_favorite"] === 1;
+$isTbl = $activity && (int) $activity["is_tbl"] === 1;
+$myRating = (int) ($activity["rating"] ?? 0);
+$myReview = $activity["review_text"] ?? "";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -114,7 +134,7 @@ $canRateOrReview = $canUseAlbumActivity && ($album["artist_user_id"] === null ||
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php if ($album) { echo albumEscape($album['title']); } else { echo 'Album not found'; } ?> | SINE</title>
 <link rel="stylesheet" href="assets/css/style.css?v=4">
-<link rel="stylesheet" href="assets/css/discovery.css?v=3">
+<link rel="stylesheet" href="assets/css/discovery.css?v=4">
 </head>
 <body class="sine-discovery">
 <?php require_once 'includes/header.php'; ?>
@@ -145,7 +165,70 @@ $youtube = albumExternalUrl($album['youtube_url'], ['youtube.com','www.youtube.c
 <?php } ?>
 </div>
 </section>
-<!-- Member 2: favorites/TBL use $canUseAlbumActivity; rating uses $canRateOrReview. -->
+<?php if ($canUseAlbumActivity) { ?>
+<section class="discovery-results" id="my-activity" aria-labelledby="activity-title">
+<div class="discovery-results-heading"><h2 id="activity-title">Your activity</h2></div>
+<?php if ($message["text"] !== "") { ?><p class="album-message album-message-<?php echo $message["type"]; ?>"><?php echo albumEscape($message["text"]); ?></p><?php } ?>
+<div class="album-activity">
+<div class="album-list-buttons">
+<form method="post" action="actions/favorite.php">
+<input type="hidden" name="album_id" value="<?php echo (int) $album['album_id']; ?>">
+<input type="hidden" name="action" value="<?php if ($isFavorite) { echo 'remove'; } else { echo 'add'; } ?>">
+<button class="album-toggle <?php if ($isFavorite) { echo 'album-toggle-on'; } ?>" type="submit"><?php if ($isFavorite) { echo '♥ Remove from favorites'; } else { echo '♡ Add to favorites'; } ?></button>
+</form>
+<form method="post" action="actions/tbl.php">
+<input type="hidden" name="album_id" value="<?php echo (int) $album['album_id']; ?>">
+<input type="hidden" name="action" value="<?php if ($isTbl) { echo 'remove'; } else { echo 'add'; } ?>">
+<button class="album-toggle <?php if ($isTbl) { echo 'album-toggle-on'; } ?>" type="submit"><?php if ($isTbl) { echo '✓ Remove from TBL'; } else { echo '◷ Add to TBL'; } ?></button>
+</form>
+</div>
+<p class="album-hint">TBL = To Be Listened</p>
+<?php if ($canRateOrReview) { ?>
+<div class="album-forms">
+<div class="discovery-field">
+<form method="post" action="actions/rating.php">
+<input type="hidden" name="album_id" value="<?php echo (int) $album['album_id']; ?>">
+<input type="hidden" name="action" value="save">
+<label for="rating">Your rating out of 5</label>
+<select id="rating" name="rating" required>
+<option value="">Choose a rating</option>
+<?php for ($i = 5; $i >= 1; $i--) { ?>
+<option value="<?php echo $i; ?>" <?php if ($myRating === $i) { echo 'selected'; } ?>><?php echo activityStars($i) . ' ' . $i . ' / 5'; ?></option>
+<?php } ?>
+</select>
+<button class="discovery-submit" type="submit">Save rating</button>
+</form>
+<?php if ($myRating > 0) { ?>
+<form method="post" action="actions/rating.php">
+<input type="hidden" name="album_id" value="<?php echo (int) $album['album_id']; ?>">
+<input type="hidden" name="action" value="remove">
+<button class="album-remove" type="submit">Remove rating</button>
+</form>
+<?php } ?>
+</div>
+<div class="discovery-field album-review-field">
+<form method="post" action="actions/review.php">
+<input type="hidden" name="album_id" value="<?php echo (int) $album['album_id']; ?>">
+<input type="hidden" name="action" value="save">
+<label for="review_text">Your review</label>
+<textarea id="review_text" name="review_text" rows="5" maxlength="1000" placeholder="What did you think of this album?" required><?php echo albumEscape($myReview); ?></textarea>
+<button class="discovery-submit" type="submit">Save review</button>
+</form>
+<?php if ($myReview !== "") { ?>
+<form method="post" action="actions/review.php">
+<input type="hidden" name="album_id" value="<?php echo (int) $album['album_id']; ?>">
+<input type="hidden" name="action" value="remove">
+<button class="album-remove" type="submit">Delete review</button>
+</form>
+<?php } ?>
+</div>
+</div>
+<?php } else { ?>
+<p class="album-hint">This is your own album, so you cannot rate or review it.</p>
+<?php } ?>
+</div>
+</section>
+<?php } ?>
 <section class="discovery-results" aria-labelledby="tracklist-title">
 <div class="discovery-results-heading"><h2 id="tracklist-title">Tracklist</h2></div>
 <?php if (!$tracks) { ?><div class="discovery-empty"><p>No tracks available yet.</p></div><?php } else { ?>
@@ -156,7 +239,17 @@ $youtube = albumExternalUrl($album['youtube_url'], ['youtube.com','www.youtube.c
 </tbody></table>
 <?php } ?>
 </section>
-<!-- Member 2: display reviews to logged-in users; review form uses $canRateOrReview. -->
+<section class="discovery-results" aria-labelledby="reviews-title">
+<div class="discovery-results-heading"><h2 id="reviews-title">Reviews</h2><p><?php echo count($reviews); ?> <?php if (count($reviews) === 1) { echo 'review'; } else { echo 'reviews'; } ?></p></div>
+<?php if (!$reviews) { ?><div class="discovery-empty"><p>No reviews yet.</p></div><?php } else { ?>
+<?php foreach ($reviews as $review) { ?>
+<article class="album-review">
+<div class="album-review-heading"><strong><?php echo albumEscape($review['username']); ?></strong><?php if ($review['rating'] !== null) { ?><span><?php echo activityStars($review['rating']) . ' ' . (int) $review['rating'] . ' / 5'; ?></span><?php } ?></div>
+<p><?php echo albumEscape($review['review_text']); ?></p>
+</article>
+<?php } ?>
+<?php } ?>
+</section>
 <?php } ?>
 </main>
 <?php require_once 'includes/footer.php'; ?>
